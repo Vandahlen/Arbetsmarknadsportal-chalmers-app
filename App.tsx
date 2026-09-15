@@ -7,7 +7,7 @@ import 'react-native-url-polyfill/auto';
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
 import {
   StyleSheet, Text, View, TextInput, TouchableOpacity, Image, Linking,
-  FlatList, ScrollView, StatusBar, ActivityIndicator, useColorScheme
+  FlatList, ScrollView, StatusBar, ActivityIndicator
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
@@ -17,7 +17,16 @@ import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navig
 import { createSupabaseListingsRepository, type IListingsRepository, type Listing } from './services/DatabaseAdapter';
 
 const listingsRepository = createSupabaseListingsRepository();
-import { SearchIcon, FlagUK, FlagSE } from 'kar-ui-kit';
+import {
+  SearchIcon,
+  FlagUK,
+  FlagSE,
+  ThemeProvider,
+  useTheme,
+  colors,
+  typography,
+  radii,
+} from 'kar-ui-kit';
 
 // --- 1. TYPES, THEME & DYNAMIC MAPPINGS ---
 
@@ -54,35 +63,7 @@ export type RootStackParamList = {
   Detail: { listing: Listing };
 };
 
-// Open Sans, matching the Chalmers Studentkår "Grafisk profil" - see
-// agila's src/weekly-evaluation/theme/theme.ts for the source of truth.
-// fontWeight is kept alongside each family name since RN still needs it
-// to pick the right style on some platforms/OS versions.
-const FONT = {
-  regular: 'OpenSans-Regular',
-  medium: 'OpenSans-Medium',
-  semiBold: 'OpenSans-SemiBold',
-  bold: 'OpenSans-Bold',
-};
 
-// Fixed BRAND_COLORS order - values verified against
-// "KAR-Grafisk profil" (Blå/Röd/Orange), same source agila's theme.ts uses.
-const BRAND_COLORS = {
-  blue: '#00ACFF',
-  orange: '#F86600',
-  red: '#D8004D',
-};
-
-const getTheme = (isDark: boolean) => ({
-  background: isDark ? '#121212' : '#FFFFFF',
-  card: isDark ? '#634C3D' : '#FFFFFF',
-  text: isDark ? '#FFFFFF' : '#1A1A1A',
-  subText: isDark ? '#A0A0A0' : '#634C3D',
-  border: isDark ? '#333333' : '#E0E0E0',
-  inputBg: isDark ? '#2C2C2C' : '#F3F4F6',
-  primary: BRAND_COLORS.blue,
-  orange: BRAND_COLORS.orange,
-});
 
 // --- 2. BILINGUAL SUPPORT (i18n Context) ---
 const translations = {
@@ -144,7 +125,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
   
   const { t, lang, toggleLang } = useContext(I18nContext);
-  const theme = getTheme(useColorScheme() === 'dark');
+  const theme = useTheme();
 
   const userProgram = 'D'; // Hardcoded for testing.
   
@@ -212,7 +193,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
         </View>
       ) : error ? (
         <View style={styles.centerContainer}>
-          <Text style={{ color: BRAND_COLORS.red }}>{error}</Text>
+          <Text style={{ color: colors.rod }}>{error}</Text>
         </View>
       ) : (
         <FlatList
@@ -237,7 +218,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
                 <Text style={[styles.subheading1, { color: theme.subText }]}>{item.company}</Text>
                 <View style={styles.tagContainer}>
                   {item.programs?.map((prog, idx) => (
-                    <Text key={idx} style={[styles.label, { color: theme.orange }]}>{prog.toUpperCase()}</Text>
+                    <Text key={idx} style={[styles.label, { color: colors.orange }]}>{prog.toUpperCase()}</Text>
                   ))}
                 </View>
               </View>
@@ -253,7 +234,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
 const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
   const { listing } = route.params;
   const { t, lang } = useContext(I18nContext);
-  const theme = getTheme(useColorScheme() === 'dark');
+  const theme = useTheme();
 
   const displayTitle = lang === 'en' && listing.titleEn ? listing.titleEn : listing.title;
   const displayDescription = lang === 'en' && listing.descriptionEn ? listing.descriptionEn : listing.description;
@@ -319,21 +300,22 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
-  const isDark = useColorScheme() === 'dark';
   const [lang, setLang] = useState<Language>('sv'); 
   const toggleLang = () => setLang(prev => prev === 'en' ? 'sv' : 'en');
   
   return (
     <I18nContext.Provider value={{ t: translations[lang], lang, toggleLang }}>
-      <SafeAreaProvider>
-        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+      <ThemeProvider section="extra">
+        <SafeAreaProvider>
+        <StatusBar barStyle="light-content" />
         <NavigationContainer>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Feed" component={FeedScreen} />
             <Stack.Screen name="Detail" component={DetailScreen} />
           </Stack.Navigator>
         </NavigationContainer>
-      </SafeAreaProvider>
+        </SafeAreaProvider>
+      </ThemeProvider>
     </I18nContext.Provider>
   );
 }
@@ -341,19 +323,19 @@ export default function App() {
 // --- 6. BASE STYLESHEET ---
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  title: { fontFamily: FONT.bold, fontSize: 30 },
-  heading1: { fontFamily: FONT.bold, fontSize: 20 },
-  heading2: { fontFamily: FONT.semiBold, fontSize: 16, marginBottom: 4 },
-  subheading1: { fontFamily: FONT.medium, fontSize: 11, marginBottom: 8, textTransform: 'uppercase' },
-  caption1: { fontFamily: FONT.regular, fontSize: 12, marginTop: 4 },
-  caption2: { fontFamily: FONT.regular, fontSize: 10 },
-  label: { fontFamily: FONT.regular, fontSize: 10, marginRight: 8, marginTop: 4, color: BRAND_COLORS.orange },
-  paragraph1: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, marginTop: 8 },
-  paragraph2: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 20 },
-  primaryButton: { borderRadius: 999, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { fontFamily: FONT.semiBold, fontSize: 16, color: '#FFFFFF' },
+  title: { ...typography.title },
+  heading1: { ...typography.heading1 },
+  heading2: { ...typography.heading2, marginBottom: 4 },
+  subheading1: { ...typography.subheading1, marginBottom: 8 },
+  caption1: { ...typography.caption1, marginTop: 4 },
+  caption2: { ...typography.caption2 },
+  label: { ...typography.label, marginRight: 8, marginTop: 4 },
+  paragraph1: { ...typography.paragraph1, marginTop: 8 },
+  paragraph2: { ...typography.paragraph2, lineHeight: 20 },
+  primaryButton: { borderRadius: radii.button, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
+  primaryButtonText: { ...typography.heading2, color: colors.white },
   secondaryButton: { paddingVertical: 8, paddingHorizontal: 0 },
-  secondaryButtonText: { fontFamily: FONT.regular, fontSize: 16 },
+  secondaryButtonText: { ...typography.paragraph1 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   langToggle: { flexDirection: 'row', gap: 6, paddingVertical: 8, paddingHorizontal: 4 },
   langFlagInactive: { opacity: 0.35 },
@@ -361,11 +343,11 @@ const styles = StyleSheet.create({
   
   tabScrollContent: { paddingHorizontal: 20, paddingBottom: 0 },
   tabButton: { paddingVertical: 12, marginRight: 24 },
-  tabText: { fontFamily: FONT.semiBold, fontSize: 13 },
+  tabText: { ...typography.heading2, fontSize: 13 },
 
   searchContainer: { marginHorizontal: 20, marginBottom: 16 },
   searchRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, paddingHorizontal: 12, gap: 8 },
-  searchInput: { flex: 1, paddingVertical: 12, fontFamily: FONT.regular, fontSize: 13 },
+  searchInput: { ...typography.paragraph2, flex: 1, paddingVertical: 12 },
   listContainer: { paddingHorizontal: 20, paddingBottom: 40 },
   card: { flexDirection: 'row', borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, alignItems: 'center' },
   logoPlaceholder: { width: 48, height: 48, borderRadius: 8, marginRight: 16 },
