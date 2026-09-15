@@ -6,14 +6,19 @@ export interface Listing {
   id: string;
   category: string;
   title: string;
+  titleEn?: string;
   company: string;
   programs: string[];
   deadline: string;
   term: string;
   location: string;
   description: string;
+  descriptionEn?: string;
+  applicationUrl?: string;
   logoColor: string;
   coverColor?: string;
+  logoUrl?: string;
+  coverUrl?: string;
 }
 
 /**
@@ -55,14 +60,19 @@ export class SupabaseListingsRepository implements IListingsRepository {
       id: item.id,
       category: item.type,
       title: item.titleSv,
+      titleEn: item.titleEn,
       company: item.company,
       programs: item.programs || [],
       deadline: item.applicationDeadline,
       term: item.term,
       location: item.location,
       description: item.descriptionSv,
+      descriptionEn: item.descriptionEn,
+      applicationUrl: item.applicationUrl,
       logoColor: item.logoColor || '#CCCCCC',
       coverColor: item.coverColor,
+      logoUrl: item.logoUrl,
+      coverUrl: item.coverUrl,
     }));
   }
 }

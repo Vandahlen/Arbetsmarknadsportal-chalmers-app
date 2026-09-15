@@ -6,7 +6,7 @@
 import 'react-native-url-polyfill/auto';
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
 import {
-  StyleSheet, Text, View, TextInput, TouchableOpacity,
+  StyleSheet, Text, View, TextInput, TouchableOpacity, Image, Linking,
   FlatList, ScrollView, StatusBar, ActivityIndicator, useColorScheme
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -33,7 +33,10 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   Examensarbete: ['examensarbete', 'thesis'],
   Mentorskap: ['mentorskap', 'mentorship'],
   Jobb: ['jobb', 'job'],
-  CHARM: ['charm'],
+  // 'event' is the db type value chalmers-admin writes for the "Event /
+  // Kommitté" option - without this alias, admin-created events never
+  // matched the CHARM tab and could never appear anywhere in the feed.
+  CHARM: ['charm', 'event'],
 };
 
 const normalizeCategory = (value: string): string => {
@@ -217,14 +220,20 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
           keyExtractor={item => item.id.toString()}
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={<Text style={[styles.paragraph1, { color: theme.subText, textAlign: 'center' }]}>{t.empty}</Text>}
-          renderItem={({ item }) => (
-            <TouchableOpacity 
-              style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]} 
+          renderItem={({ item }) => {
+            const displayTitle = lang === 'en' && item.titleEn ? item.titleEn : item.title;
+            return (
+            <TouchableOpacity
+              style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
               onPress={() => navigation.navigate('Detail', { listing: item })}
             >
-              <View style={[styles.logoPlaceholder, { backgroundColor: item.logoColor }]} />
+              {item.logoUrl ? (
+                <Image source={{ uri: item.logoUrl }} style={styles.logoPlaceholder} />
+              ) : (
+                <View style={[styles.logoPlaceholder, { backgroundColor: item.logoColor }]} />
+              )}
               <View style={styles.cardContent}>
-                <Text style={[styles.heading2, { color: theme.text }]} numberOfLines={2}>{item.title}</Text>
+                <Text style={[styles.heading2, { color: theme.text }]} numberOfLines={2}>{displayTitle}</Text>
                 <Text style={[styles.subheading1, { color: theme.subText }]}>{item.company}</Text>
                 <View style={styles.tagContainer}>
                   {item.programs?.map((prog, idx) => (
@@ -233,7 +242,8 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
                 </View>
               </View>
             </TouchableOpacity>
-          )}
+            );
+          }}
         />
       )}
     </SafeAreaView>
@@ -242,8 +252,11 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
 
 const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
   const { listing } = route.params;
-  const { t } = useContext(I18nContext);
+  const { t, lang } = useContext(I18nContext);
   const theme = getTheme(useColorScheme() === 'dark');
+
+  const displayTitle = lang === 'en' && listing.titleEn ? listing.titleEn : listing.title;
+  const displayDescription = lang === 'en' && listing.descriptionEn ? listing.descriptionEn : listing.description;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top', 'bottom']}>
@@ -253,11 +266,19 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.detailScrollContent}>
-        <View style={[styles.coverPhotoPlaceholder, { backgroundColor: listing.coverColor || theme.border }]} />
+        {listing.coverUrl ? (
+          <Image source={{ uri: listing.coverUrl }} style={styles.coverPhotoPlaceholder} />
+        ) : (
+          <View style={[styles.coverPhotoPlaceholder, { backgroundColor: listing.coverColor || theme.border }]} />
+        )}
         <View style={styles.detailHeaderLayout}>
-           <View style={[styles.detailLogoPlaceholder, { backgroundColor: listing.logoColor, borderColor: theme.background }]} />
+           {listing.logoUrl ? (
+             <Image source={{ uri: listing.logoUrl }} style={[styles.detailLogoPlaceholder, { borderColor: theme.background }]} />
+           ) : (
+             <View style={[styles.detailLogoPlaceholder, { backgroundColor: listing.logoColor, borderColor: theme.background }]} />
+           )}
            <View style={styles.detailHeaderContent}>
-             <Text style={[styles.heading1, { color: theme.text }]}>{listing.title}</Text>
+             <Text style={[styles.heading1, { color: theme.text }]}>{displayTitle}</Text>
              <Text style={[styles.subheading1, { color: theme.subText, marginTop: 4 }]}>{listing.company}</Text>
            </View>
         </View>
@@ -278,12 +299,17 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
         </View>
 
         <Text style={[styles.heading2, { color: theme.text }]}>{t.about}</Text>
-        <Text style={[styles.paragraph1, { color: theme.text }]}>{listing.description}</Text>
-        
+        <Text style={[styles.paragraph1, { color: theme.text }]}>{displayDescription}</Text>
+
         <View style={styles.spacer} />
-        <TouchableOpacity style={[styles.primaryButton, { backgroundColor: theme.primary }]}>
-          <Text style={styles.primaryButtonText}>{t.apply}</Text>
-        </TouchableOpacity>
+        {listing.applicationUrl ? (
+          <TouchableOpacity
+            style={[styles.primaryButton, { backgroundColor: theme.primary }]}
+            onPress={() => Linking.openURL(listing.applicationUrl!)}
+          >
+            <Text style={styles.primaryButtonText}>{t.apply}</Text>
+          </TouchableOpacity>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
