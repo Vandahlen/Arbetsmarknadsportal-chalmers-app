@@ -10,7 +10,7 @@ import {
   FlatList, ScrollView, StatusBar, ActivityIndicator
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 
 // Import our new hotswappable Database Adapter
@@ -26,6 +26,7 @@ import {
   colors,
   typography,
   radii,
+  ChalmersBackground,
 } from 'kar-ui-kit';
 
 // --- 1. TYPES, THEME & DYNAMIC MAPPINGS ---
@@ -146,7 +147,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
   }, [listings, activeTab, searchQuery, userProgram]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: theme.text }]}>{t.title}</Text>
         <TouchableOpacity
@@ -240,7 +241,7 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
   const displayDescription = lang === 'en' && listing.descriptionEn ? listing.descriptionEn : listing.description;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.secondaryButton}>
           <Text style={[styles.secondaryButtonText, { color: theme.primary }]}>← {t.back}</Text>
@@ -306,15 +307,22 @@ export default function App() {
   return (
     <I18nContext.Provider value={{ t: translations[lang], lang, toggleLang }}>
       <ThemeProvider section="extra">
+        <ChalmersBackground>
         <SafeAreaProvider>
         <StatusBar barStyle="light-content" />
-        <NavigationContainer>
+        <NavigationContainer
+          theme={{
+            ...DefaultTheme,
+            colors: { ...DefaultTheme.colors, background: 'transparent' },
+          }}
+        >
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Feed" component={FeedScreen} />
             <Stack.Screen name="Detail" component={DetailScreen} />
           </Stack.Navigator>
         </NavigationContainer>
         </SafeAreaProvider>
+        </ChalmersBackground>
       </ThemeProvider>
     </I18nContext.Provider>
   );
