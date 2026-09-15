@@ -24,6 +24,8 @@ import {
   ThemeProvider,
   useTheme,
   colors,
+  typography,
+  radii,
 } from 'kar-ui-kit';
 
 // --- 1. TYPES, THEME & DYNAMIC MAPPINGS ---
@@ -61,16 +63,6 @@ export type RootStackParamList = {
   Detail: { listing: Listing };
 };
 
-// Open Sans, matching the Chalmers Studentkår "Grafisk profil" - see
-// agila's src/weekly-evaluation/theme/theme.ts for the source of truth.
-// fontWeight is kept alongside each family name since RN still needs it
-// to pick the right style on some platforms/OS versions.
-const FONT = {
-  regular: 'OpenSans-Regular',
-  medium: 'OpenSans-Medium',
-  semiBold: 'OpenSans-SemiBold',
-  bold: 'OpenSans-Bold',
-};
 
 
 // --- 2. BILINGUAL SUPPORT (i18n Context) ---
@@ -331,19 +323,19 @@ export default function App() {
 // --- 6. BASE STYLESHEET ---
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  title: { fontFamily: FONT.bold, fontSize: 30 },
-  heading1: { fontFamily: FONT.bold, fontSize: 20 },
-  heading2: { fontFamily: FONT.semiBold, fontSize: 16, marginBottom: 4 },
-  subheading1: { fontFamily: FONT.medium, fontSize: 11, marginBottom: 8, textTransform: 'uppercase' },
-  caption1: { fontFamily: FONT.regular, fontSize: 12, marginTop: 4 },
-  caption2: { fontFamily: FONT.regular, fontSize: 10 },
-  label: { fontFamily: FONT.regular, fontSize: 10, marginRight: 8, marginTop: 4, color: colors.orange },
-  paragraph1: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, marginTop: 8 },
-  paragraph2: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 20 },
-  primaryButton: { borderRadius: 999, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { fontFamily: FONT.semiBold, fontSize: 16, color: '#FFFFFF' },
+  title: { ...typography.title },
+  heading1: { ...typography.heading1 },
+  heading2: { ...typography.heading2, marginBottom: 4 },
+  subheading1: { ...typography.subheading1, marginBottom: 8 },
+  caption1: { ...typography.caption1, marginTop: 4 },
+  caption2: { ...typography.caption2 },
+  label: { ...typography.label, marginRight: 8, marginTop: 4 },
+  paragraph1: { ...typography.paragraph1, marginTop: 8 },
+  paragraph2: { ...typography.paragraph2, lineHeight: 20 },
+  primaryButton: { borderRadius: radii.button, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
+  primaryButtonText: { ...typography.heading2, color: colors.white },
   secondaryButton: { paddingVertical: 8, paddingHorizontal: 0 },
-  secondaryButtonText: { fontFamily: FONT.regular, fontSize: 16 },
+  secondaryButtonText: { ...typography.paragraph1 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   langToggle: { flexDirection: 'row', gap: 6, paddingVertical: 8, paddingHorizontal: 4 },
   langFlagInactive: { opacity: 0.35 },
@@ -351,11 +343,11 @@ const styles = StyleSheet.create({
   
   tabScrollContent: { paddingHorizontal: 20, paddingBottom: 0 },
   tabButton: { paddingVertical: 12, marginRight: 24 },
-  tabText: { fontFamily: FONT.semiBold, fontSize: 13 },
+  tabText: { ...typography.heading2, fontSize: 13 },
 
   searchContainer: { marginHorizontal: 20, marginBottom: 16 },
   searchRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, paddingHorizontal: 12, gap: 8 },
-  searchInput: { flex: 1, paddingVertical: 12, fontFamily: FONT.regular, fontSize: 13 },
+  searchInput: { ...typography.paragraph2, flex: 1, paddingVertical: 12 },
   listContainer: { paddingHorizontal: 20, paddingBottom: 40 },
   card: { flexDirection: 'row', borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, alignItems: 'center' },
   logoPlaceholder: { width: 48, height: 48, borderRadius: 8, marginRight: 16 },

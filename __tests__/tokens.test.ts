@@ -21,3 +21,17 @@ test('App.tsx takes its theme from the kit', () => {
   expect(APP).toMatch(/import\s*\{[^}]*useTheme[^}]*\}\s*from\s*'kar-ui-kit'/);
   expect(APP).toContain('<ThemeProvider');
 });
+
+test('App.tsx does not redefine the type ramp', () => {
+  expect(APP).not.toContain('const FONT = {');
+  expect(APP).not.toContain("'OpenSans-Regular'");
+});
+
+test('App.tsx uses kit typography and radii', () => {
+  expect(APP).toMatch(/import\s*\{[^}]*typography[^}]*\}\s*from\s*'kar-ui-kit'/);
+  expect(APP).toContain('...typography.');
+});
+
+test('the primary button is not a pill', () => {
+  expect(APP).not.toContain('borderRadius: 999');
+});
