@@ -6,7 +6,7 @@
 import 'react-native-url-polyfill/auto';
 import React, { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react';
 import {
-  StyleSheet, Text, View, TextInput, TouchableOpacity, Image, Linking,
+  StyleSheet, Text, View, TouchableOpacity, Image, Linking,
   FlatList, ScrollView, StatusBar, ActivityIndicator
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ import { createSupabaseListingsRepository, type IListingsRepository, type Listin
 
 const listingsRepository = createSupabaseListingsRepository();
 import {
-  SearchIcon,
+  ChalmersSearchField,
   FlagUK,
   FlagSE,
   ThemeProvider,
@@ -177,16 +177,12 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
         </ScrollView>
       </View>
 
-      <View style={[styles.searchContainer, styles.searchRow, { backgroundColor: theme.inputBg }]}>
-        <SearchIcon size={16} color={theme.subText} />
-        <TextInput
-          style={[styles.searchInput, { color: theme.text }]}
-          placeholder={t.search}
-          placeholderTextColor={theme.subText}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-      </View>
+      <ChalmersSearchField
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        placeholder={t.search}
+        style={styles.searchContainer}
+      />
 
       {isLoading ? (
         <View style={styles.centerContainer}>
@@ -354,8 +350,6 @@ const styles = StyleSheet.create({
   tabText: { ...typography.heading2, fontSize: 13 },
 
   searchContainer: { marginHorizontal: 20, marginBottom: 16 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 8, paddingHorizontal: 12, gap: 8 },
-  searchInput: { ...typography.paragraph2, flex: 1, paddingVertical: 12 },
   listContainer: { paddingHorizontal: 20, paddingBottom: 40 },
   card: { flexDirection: 'row', borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, alignItems: 'center' },
   logoPlaceholder: { width: 48, height: 48, borderRadius: 8, marginRight: 16 },
