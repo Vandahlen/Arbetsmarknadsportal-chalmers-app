@@ -51,6 +51,7 @@ export class SupabaseListingsRepository implements IListingsRepository {
     const { data, error } = await this.supabase
       .from('listings')
       .select('*')
+      .eq('status', 'published') // drafts and archived listings stay in chalmers-admin
       .order('applicationDeadline', { ascending: true }); // Fixed column name here!
 
     if (error) throw new Error(error.message);
