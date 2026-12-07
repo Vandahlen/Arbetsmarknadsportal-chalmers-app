@@ -24,7 +24,7 @@ test('renders listings from an injected repository (any backend)', async () => {
     category: 'Examensarbete',
     title: 'Thesis from another backend',
     company: 'Acme',
-    programs: ['D'], // FeedScreen's hardcoded user program
+    programs: ['D'],
     deadline: '2026-12-31',
     term: 'VT',
     location: 'Göteborg',
@@ -38,4 +38,35 @@ test('renders listings from an injected repository (any backend)', async () => {
   });
   expect(repository.fetchAllListings).toHaveBeenCalled();
   expect(renderer.root.findAll((n) => n.props.children === listing.title).length).toBeGreaterThan(0);
+});
+
+test('filters by the programme the host passes in and adds its committee tab', async () => {
+  const base: Listing = {
+    id: '', category: 'Examensarbete', title: '', company: 'Acme', programs: [],
+    deadline: '2026-12-31', term: 'VT', location: 'Göteborg', description: '', logoColor: '#00ACFF',
+  };
+  const repository: IListingsRepository = {
+    fetchAllListings: async () => [
+      { ...base, id: 'd', title: 'Only for D', programs: ['D'] },
+      { ...base, id: 'it', title: 'Only for IT', programs: ['IT'] },
+    ],
+  };
+  const hasText = (r: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    r.root.findAll((n) => n.props.children === text).length > 0;
+
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App repository={repository} program="IT" />);
+  });
+  expect(hasText(renderer, 'Only for IT')).toBe(true);
+  expect(hasText(renderer, 'Only for D')).toBe(false);
+  expect(hasText(renderer, 'snIT')).toBe(true);
+
+  // No programme known: everything shows, no committee tab.
+  await ReactTestRenderer.act(async () => {
+    renderer.update(<App repository={repository} program={null} />);
+  });
+  expect(hasText(renderer, 'Only for D')).toBe(true);
+  expect(hasText(renderer, 'snIT')).toBe(false);
+  await ReactTestRenderer.act(async () => renderer.unmount());
 });

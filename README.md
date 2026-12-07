@@ -99,7 +99,9 @@ To learn more about React Native, take a look at the following resources:
 ## Using another backend
 
 The feed only needs an `IListingsRepository`; pass one as
-`<App repository={...} />` and Supabase is never used. See
+`<App repository={...} />` and Supabase is never used. Pass the student's
+programme code as `<App program="D" />` to filter the feed and show that
+programme's committee tab (omit it when no student is signed in). See
 [docs/backend-contract.md](docs/backend-contract.md) for the data shape and
 the access rules any backend must enforce.
 

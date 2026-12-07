@@ -45,7 +45,10 @@ deadline, soonest first.
 - `category` is one of `event`, `thesis`, `job` or `mentorship`.
   The Swedish tab names are also accepted.
 - `programs` holds Chalmers programme codes. The feed shows a listing
-  only to students in one of these programmes.
+  only to students in one of these programmes. The host passes the
+  student's programme as `<App program="D" />`. Without it (no
+  signed-in student), the feed shows every listing and hides the
+  programme committee tab.
 - `term` is one of `HT`, `VT` or `Båda`.
 - Optional fields: `titleEn`, `descriptionEn`, `applicationUrl`,
   `coverColor`, `logoUrl`, `coverUrl`. The English fields fall back to

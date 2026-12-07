@@ -20,6 +20,11 @@ import { createSupabaseListingsRepository, type IListingsRepository, type Listin
 // <App repository={...} />. Supabase is only the default, created on
 // first use so a host without Supabase config never touches it.
 const RepositoryContext = createContext<IListingsRepository | null>(null);
+
+// The student's programme code (e.g. 'D', 'IT'), passed in by the host as
+// <App program="D" />. null = unknown (no signed-in student): the feed then
+// shows every listing and no programme committee tab.
+const ProgramContext = createContext<string | null>(null);
 import {
   ChalmersSearchField,
   FlagUK,
@@ -132,11 +137,11 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
   const { t, lang, toggleLang } = useContext(I18nContext);
   const theme = useTheme();
 
-  const userProgram = 'D'; // Hardcoded for testing.
-  
+  const userProgram = useContext(ProgramContext);
+
   const dynamicTabs = useMemo(() => {
-    const committeeTab = getCommitteeName(userProgram);
-    return ['Examensarbete', 'Mentorskap', 'Jobb', 'CHARM', committeeTab];
+    const tabs = ['Examensarbete', 'Mentorskap', 'Jobb', 'CHARM'];
+    return userProgram ? [...tabs, getCommitteeName(userProgram)] : tabs;
   }, [userProgram]);
 
   const filteredData = useMemo(() => {
@@ -144,7 +149,8 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
       const matchesTab = normalizeCategory(item.category).toLowerCase() === activeTab.toLowerCase();
       const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                             item.company.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesProgram = item.programs?.some(p => p.toLowerCase() === userProgram.toLowerCase());
+      const matchesProgram =
+        !userProgram || item.programs?.some(p => p.toLowerCase() === userProgram.toLowerCase());
 
       return matchesTab && matchesSearch && matchesProgram;
     });
@@ -300,7 +306,10 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
 // --- 5. NAVIGATION ORCHESTRATOR ---
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export default function App({ repository }: { repository?: IListingsRepository } = {}) {
+export default function App({
+  repository,
+  program = null,
+}: { repository?: IListingsRepository; program?: string | null } = {}) {
   const listingsRepository = useMemo(
     () => repository ?? createSupabaseListingsRepository(),
     [repository],
@@ -310,6 +319,7 @@ export default function App({ repository }: { repository?: IListingsRepository }
   
   return (
     <RepositoryContext.Provider value={listingsRepository}>
+    <ProgramContext.Provider value={program}>
     <I18nContext.Provider value={{ t: translations[lang], lang, toggleLang }}>
       <ThemeProvider section="extra">
         <ChalmersBackground>
@@ -330,6 +340,7 @@ export default function App({ repository }: { repository?: IListingsRepository }
         </ChalmersBackground>
       </ThemeProvider>
     </I18nContext.Provider>
+    </ProgramContext.Provider>
     </RepositoryContext.Provider>
   );
 }
