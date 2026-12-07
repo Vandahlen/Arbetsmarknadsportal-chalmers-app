@@ -69,6 +69,7 @@ on conflict (id) do nothing;
 
 alter table public.listings enable row level security;
 
+-- Old open policies (pre-login), dropped so re-running upgrades a live DB.
 drop policy if exists "Public can read listings" on public.listings;
 drop policy if exists "Anon can write listings" on public.listings;
 drop policy if exists "Anon can update listings" on public.listings;
@@ -76,37 +77,49 @@ drop policy if exists "Anon can delete listings" on public.listings;
 drop policy if exists "Public can read media" on storage.objects;
 drop policy if exists "Anon can upload media" on storage.objects;
 
--- Mobile app reads published listings anonymously
-create policy "Public can read listings"
+drop policy if exists "Public reads published listings" on public.listings;
+drop policy if exists "Admins read all listings" on public.listings;
+drop policy if exists "Admins write listings" on public.listings;
+drop policy if exists "Admins update listings" on public.listings;
+drop policy if exists "Admins delete listings" on public.listings;
+drop policy if exists "Admins upload media" on storage.objects;
+
+-- The mobile app reads with the anon key: published listings only, so
+-- drafts and archived listings never leave the database.
+create policy "Public reads published listings"
   on public.listings for select
-  to anon, authenticated
+  to anon
+  using (status = 'published');
+
+-- Admins = signed-in users of chalmers-admin. Accounts are created by
+-- hand in the dashboard with sign-ups disabled (see README).
+-- ponytail: any signed-in user counts as admin. If this Supabase project
+-- ever lets students sign in too, add an admins table and check
+-- auth.uid() against it in these policies.
+create policy "Admins read all listings"
+  on public.listings for select
+  to authenticated
   using (true);
 
--- ponytail: admin app has no auth yet and writes with the anon key,
--- so writes are open to anon too. Tighten to `authenticated` once
--- chalmers-admin gets a login flow.
-create policy "Anon can write listings"
+create policy "Admins write listings"
   on public.listings for insert
-  to anon, authenticated
+  to authenticated
   with check (true);
 
-create policy "Anon can update listings"
+create policy "Admins update listings"
   on public.listings for update
-  to anon, authenticated
+  to authenticated
   using (true)
   with check (true);
 
-create policy "Anon can delete listings"
+create policy "Admins delete listings"
   on public.listings for delete
-  to anon, authenticated
+  to authenticated
   using (true);
 
-create policy "Public can read media"
-  on storage.objects for select
-  to anon, authenticated
-  using (bucket_id = 'media');
-
-create policy "Anon can upload media"
+-- The bucket is public, so images are served by URL without a read
+-- policy; only admins may upload.
+create policy "Admins upload media"
   on storage.objects for insert
-  to anon, authenticated
+  to authenticated
   with check (bucket_id = 'media');

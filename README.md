@@ -96,6 +96,26 @@ To learn more about React Native, take a look at the following resources:
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
 
+## Database access and admin login
+
+`supabase/schema.sql` (safe to re-run in the dashboard's SQL editor) sets
+who may do what:
+
+- **Mobile app** (anon key): reads `published` listings only.
+- **chalmers-admin** (signed-in users): reads, creates, edits and deletes
+  all listings, and uploads images to the `media` bucket.
+
+Admin accounts are created by hand, never self-registered:
+
+1. Dashboard -> Authentication -> Sign In / Providers: turn off
+   "Allow new users to sign up" and keep the Email provider enabled.
+2. Dashboard -> Authentication -> Users -> Add user: create each admin
+   with email + password ("Auto Confirm User" ticked).
+
+Any signed-in user of this Supabase project counts as an admin, so don't
+enable student sign-in on the same project without first adding an
+admins table to the policies (see the comment in `schema.sql`).
+
 ## Known gaps / extension points
 
 - **No auth/session identity** - `IListingsRepository` assumes an
