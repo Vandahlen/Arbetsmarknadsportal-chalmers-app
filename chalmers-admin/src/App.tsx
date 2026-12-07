@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import AdminForm from './components/AdminForm';
 import ArchiveList from './components/ArchiveList';
-import { type ListingData } from './services/ListingsRepository';
+import { supabase, type ListingData } from './services/ListingsRepository';
 
-export default function App() {
+export default function App({ email }: { email: string }) {
   const [currentView, setCurrentView] = useState<'form' | 'archive'>('form');
   const [editingItem, setEditingItem] = useState<ListingData | null>(null);
 
@@ -64,8 +64,8 @@ export default function App() {
 
         <div className="mt-auto px-6 flex flex-col items-center border-t border-gray-100 pt-6">
           <div className="w-10 h-10 bg-gray-200 rounded-full mb-2"></div>
-          <span className="text-xs font-semibold text-gray-500 mb-4">Superadmin</span>
-          <button className="text-red-500 font-bold text-sm hover:underline">Logga ut</button>
+          <span className="text-xs font-semibold text-gray-500 mb-4 break-all text-center">{email}</span>
+          <button onClick={() => supabase.auth.signOut()} className="text-red-500 font-bold text-sm hover:underline">Logga ut</button>
         </div>
       </aside>
 

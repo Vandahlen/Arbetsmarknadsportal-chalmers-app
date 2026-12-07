@@ -10,7 +10,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   );
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export interface ListingData {
   id?: string;
@@ -37,21 +37,16 @@ export interface ListingData {
 }
 
 export const ListingsRepository = {
-  async uploadImage(file: File, folder: string): Promise<string | null> {
-    try {
-      const options = { maxSizeMB: 0.3, maxWidthOrHeight: 1200, useWebWorker: true };
-      const compressedFile = await imageCompression(file, options);
-      const fileName = `${Math.random()}.${compressedFile.name.split('.').pop()}`;
-      const filePath = `${folder}/${fileName}`;
+  /** Throws on failure so a listing is never saved silently without its image. */
+  async uploadImage(file: File, folder: string): Promise<string> {
+    const options = { maxSizeMB: 0.3, maxWidthOrHeight: 1200, useWebWorker: true };
+    const compressedFile = await imageCompression(file, options);
+    const filePath = `${folder}/${crypto.randomUUID()}.${compressedFile.name.split('.').pop()}`;
 
-      const { error } = await supabase.storage.from('media').upload(filePath, compressedFile);
-      if (error) throw error;
+    const { error } = await supabase.storage.from('media').upload(filePath, compressedFile);
+    if (error) throw new Error(`Bilduppladdningen misslyckades: ${error.message}`);
 
-      return supabase.storage.from('media').getPublicUrl(filePath).data.publicUrl;
-    } catch (error) {
-      console.error('Upload failed:', error);
-      return null;
-    }
+    return supabase.storage.from('media').getPublicUrl(filePath).data.publicUrl;
   },
 
   async create(data: ListingData, logoFile?: File | null, coverFile?: File | null): Promise<void> {
@@ -69,8 +64,8 @@ export const ListingsRepository = {
 
   async update(id: string, data: ListingData, logoFile?: File | null, coverFile?: File | null): Promise<void> {
     const updates = { ...data };
-    if (logoFile) updates.logoUrl = await this.uploadImage(logoFile, 'logos') || undefined;
-    if (coverFile) updates.coverUrl = await this.uploadImage(coverFile, 'covers') || undefined;
+    if (logoFile) updates.logoUrl = await this.uploadImage(logoFile, 'logos');
+    if (coverFile) updates.coverUrl = await this.uploadImage(coverFile, 'covers');
     const { error } = await supabase.from('listings').update(updates).eq('id', id);
     if (error) throw new Error(error.message);
   },
