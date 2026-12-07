@@ -96,6 +96,13 @@ To learn more about React Native, take a look at the following resources:
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
 
+## Using another backend
+
+The feed only needs an `IListingsRepository`; pass one as
+`<App repository={...} />` and Supabase is never used. See
+[docs/backend-contract.md](docs/backend-contract.md) for the data shape and
+the access rules any backend must enforce.
+
 ## Known gaps / extension points
 
 - **No auth/session identity** - `IListingsRepository` assumes an
