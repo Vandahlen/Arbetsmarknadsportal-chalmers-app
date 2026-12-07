@@ -16,7 +16,10 @@ import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navig
 // Import our new hotswappable Database Adapter
 import { createSupabaseListingsRepository, type IListingsRepository, type Listing } from './services/DatabaseAdapter';
 
-const listingsRepository = createSupabaseListingsRepository();
+// The host app can pass its own IListingsRepository (any backend) as
+// <App repository={...} />. Supabase is only the default, created on
+// first use so a host without Supabase config never touches it.
+const RepositoryContext = createContext<IListingsRepository | null>(null);
 import {
   ChalmersSearchField,
   FlagUK,
@@ -90,7 +93,8 @@ const I18nContext = createContext({
 });
 
 // --- 3. CUSTOM HOOK (UI-Agnostic Fetching) ---
-const useListings = (repository: IListingsRepository = listingsRepository) => {
+const useListings = () => {
+  const repository = useContext(RepositoryContext)!;
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -296,11 +300,16 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
 // --- 5. NAVIGATION ORCHESTRATOR ---
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export default function App() {
+export default function App({ repository }: { repository?: IListingsRepository } = {}) {
+  const listingsRepository = useMemo(
+    () => repository ?? createSupabaseListingsRepository(),
+    [repository],
+  );
   const [lang, setLang] = useState<Language>('sv'); 
   const toggleLang = () => setLang(prev => prev === 'en' ? 'sv' : 'en');
   
   return (
+    <RepositoryContext.Provider value={listingsRepository}>
     <I18nContext.Provider value={{ t: translations[lang], lang, toggleLang }}>
       <ThemeProvider section="extra">
         <ChalmersBackground>
@@ -321,6 +330,7 @@ export default function App() {
         </ChalmersBackground>
       </ThemeProvider>
     </I18nContext.Provider>
+    </RepositoryContext.Provider>
   );
 }
 
