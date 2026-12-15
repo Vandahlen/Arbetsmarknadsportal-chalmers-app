@@ -110,20 +110,23 @@ the access rules any backend must enforce.
 `supabase/schema.sql` (safe to re-run in the dashboard's SQL editor) sets
 who may do what:
 
-- **Mobile app** (anon key): reads `published` listings only.
-- **chalmers-admin** (signed-in users): reads, creates, edits and deletes
-  all listings, and uploads images to the `media` bucket.
+- **Mobile app** (anon key) and any signed-in non-admin: reads
+  `published` listings only.
+- **chalmers-admin** (accounts listed in `listing_admins`): reads,
+  creates, edits and deletes all listings, and uploads images to the
+  `media` bucket. Other accounts get "har inte admin-behörighet".
 
-Admin accounts are created by hand, never self-registered:
+Being signed in is not enough, so an account someone registers
+themselves can't edit listings. To add an admin:
 
-1. Dashboard -> Authentication -> Sign In / Providers: turn off
-   "Allow new users to sign up" and keep the Email provider enabled.
-2. Dashboard -> Authentication -> Users -> Add user: create each admin
-   with email + password ("Auto Confirm User" ticked).
+1. Dashboard -> Authentication -> Users -> Add user: email + password
+   ("Auto Confirm User" ticked).
+2. SQL editor:
+   `insert into public.listing_admins (user_id) select id from auth.users where email = '<their email>';`
 
-Any signed-in user of this Supabase project counts as an admin, so don't
-enable student sign-in on the same project without first adding an
-admins table to the policies (see the comment in `schema.sql`).
+Remove one with `delete from public.listing_admins where user_id = ...`.
+Also turn off "Allow new users to sign up" (Authentication -> Sign In /
+Providers) unless another module needs self-registration.
 
 ## Known gaps / extension points
 
