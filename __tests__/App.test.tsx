@@ -140,3 +140,15 @@ test('follows the host lang prop', async () => {
   });
   expect(hasText(renderer, 'Arbetsmarknad')).toBe(true);
 });
+
+test('cards show a readable deadline', async () => {
+  const listing: Listing = {
+    id: 'c', category: 'Examensarbete', title: 'Card thesis', company: 'Acme', programs: [],
+    deadline: '2026-12-31', term: 'VT', location: 'Göteborg', description: '', logoColor: '#00ACFF',
+  };
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App repository={{ fetchAllListings: async () => [listing] }} />);
+  });
+  expect(renderer.root.findAll((n) => n.props.children === 'Sista dag 31 dec 2026').length).toBeGreaterThan(0);
+});

@@ -80,7 +80,7 @@ const translations = {
   en: {
     title: 'Job Market', search: 'Search keywords, programs, location...',
     about: 'About the Role', apply: 'Apply externally', back: 'Back',
-    deadline: 'DEADLINE', term: 'TERM', location: 'LOCATION',
+    deadline: 'DEADLINE', term: 'TERM', location: 'LOCATION', applyBy: 'Apply by',
     empty: 'No listings here right now.', langToggle: 'SV',
     emptySearch: 'No listings match your search.', clearSearch: 'Clear search',
     otherTabs: 'There are listings under:', pullToRefresh: 'Pull down to check for new ones.',
@@ -91,7 +91,7 @@ const translations = {
   sv: {
     title: 'Arbetsmarknad', search: 'Sök nyckelord, program, plats...',
     about: 'Om Rollen', apply: 'Ansök externt', back: 'Tillbaka',
-    deadline: 'DEADLINE', term: 'TERMIN', location: 'PLATS',
+    deadline: 'DEADLINE', term: 'TERMIN', location: 'PLATS', applyBy: 'Sista dag',
     empty: 'Inga annonser här just nu.', langToggle: 'EN',
     emptySearch: 'Inga annonser matchar din sökning.', clearSearch: 'Rensa sökningen',
     otherTabs: 'Det finns annonser under:', pullToRefresh: 'Dra nedåt för att leta efter nya.',
@@ -288,6 +288,11 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
               <View style={styles.cardContent}>
                 <Text style={[styles.heading2, { color: theme.text }]} numberOfLines={2}>{displayTitle}</Text>
                 <Text style={[styles.subheading1, { color: theme.subText }]}>{item.company}</Text>
+                {item.deadline ? (
+                  <Text style={[styles.caption1, { color: theme.subText }]}>
+                    {`${t.applyBy} ${formatDate(item.deadline, lang)}`}
+                  </Text>
+                ) : null}
                 <View style={styles.tagContainer}>
                   {item.programs?.map((prog, idx) => (
                     <Text key={idx} style={[styles.label, { color: colors.orange }]}>{prog.toUpperCase()}</Text>
