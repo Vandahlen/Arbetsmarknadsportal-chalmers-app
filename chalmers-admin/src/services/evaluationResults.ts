@@ -7,6 +7,7 @@ export interface EvalQuestion {
   id: string;
   order_index: number;
   question_text: string;
+  question_text_en?: string | null;
   question_type: 'scale' | 'single_choice' | 'text';
   options: string[] | null;
   scale_min: number | null;

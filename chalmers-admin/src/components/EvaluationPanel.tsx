@@ -75,7 +75,10 @@ export default function EvaluationPanel() {
           {questions.map((q) => (
             <tr key={q.id} className="border-b border-gray-100">
               <td className="py-2 pr-4 text-gray-400">{q.order_index}</td>
-              <td className="py-2 pr-4 text-gray-900">{q.question_text}</td>
+              <td className="py-2 pr-4 text-gray-900">
+                {q.question_text}
+                <div className="text-xs text-gray-400">{q.question_text_en ?? 'Ingen engelsk översättning'}</div>
+              </td>
               <td className="py-2 pr-4">{q.question_type}</td>
               <td className="py-2 text-right">
                 <button
