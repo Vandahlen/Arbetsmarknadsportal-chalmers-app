@@ -114,3 +114,38 @@ export function weeklyTrend(
     })),
   };
 }
+
+/**
+ * The week's summary as CSV for Excel in Swedish: `;` between fields,
+ * decimal comma. Aggregates only, never one row per response: a row per
+ * response would line up one student's answers across questions.
+ */
+export function summaryCsv(
+  summaries: QuestionSummary[],
+  meta: { week: string; program: string; year: string; responses: number },
+): string {
+  const cell = (v: string | number) => {
+    const s = typeof v === 'number' ? String(v).replace('.', ',') : v;
+    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows: (string | number)[][] = [
+    ['Vecka', meta.week],
+    ['Program', meta.program || 'Alla'],
+    ['Årskurs', meta.year || 'Alla'],
+    ['Antal svar', meta.responses],
+    [],
+    ['Fråga', 'Svar', 'Antal'],
+  ];
+  for (const s of summaries) {
+    const text = s.question.question_text;
+    if (s.kind === 'scale') {
+      for (const [v, n] of s.distribution) rows.push([text, v, n]);
+      rows.push([text, 'Medel', s.average === null ? '' : Number(s.average.toFixed(2))]);
+    } else if (s.kind === 'single_choice') {
+      for (const [option, n] of s.counts) rows.push([text, option, n]);
+    } else {
+      for (const t of s.texts) rows.push([text, t, '']);
+    }
+  }
+  return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
+}

@@ -5,6 +5,7 @@ import {
   MIN_GROUP,
   lastWeeks,
   summarize,
+  summaryCsv,
   weeklyTrend,
   type EvalQuestion,
   type EvalResponse,
@@ -70,6 +71,17 @@ export default function EvaluationPanel() {
   const summaries = summarize(questions, selected);
   const trend = weeklyTrend(questions, inGroup, weeks);
   const lastDay = new Date(to.getTime() - 86400_000);
+
+  const downloadCsv = () => {
+    const csv = summaryCsv(summaries, { week: toDateInput(from), program, year, responses: selected.length });
+    // BOM so Excel reads å, ä and ö as UTF-8.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `utvardering-${toDateInput(from)}${program ? `-${program}` : ''}${year ? `-ak${year}` : ''}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex-1 p-12 bg-white max-w-6xl mx-auto shadow-sm my-4 border border-gray-100 rounded-lg text-gray-800 w-full h-fit">
@@ -153,6 +165,11 @@ export default function EvaluationPanel() {
         <span className="text-gray-500 pb-2">
           {toDateInput(from)} – {toDateInput(lastDay)} · {selected.length} svar
         </span>
+        {!loading && selected.length >= MIN_GROUP && (
+          <button onClick={downloadCsv} className="ml-auto mb-1 text-[#00ACFF] font-semibold hover:underline">
+            Ladda ner CSV
+          </button>
+        )}
       </div>
 
       {loading ? (
