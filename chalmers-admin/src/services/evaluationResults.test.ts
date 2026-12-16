@@ -1,7 +1,7 @@
 // Run: node --test src/services/evaluationResults.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastWeeks, summarize, weekRange, weeklyTrend, type EvalQuestion, type EvalResponse } from './evaluationResults.ts';
+import { lastWeeks, summarize, summaryCsv, weekRange, weeklyTrend, type EvalQuestion, type EvalResponse } from './evaluationResults.ts';
 
 const q = (id: string, question_type: EvalQuestion['question_type'], options: string[] | null = null): EvalQuestion => ({
   id, order_index: 0, question_text: id, question_type, options, scale_min: 1, scale_max: 5, is_active: true,
@@ -45,4 +45,17 @@ test('weeklyTrend: averages per week, hidden below MIN_GROUP', () => {
   assert.deepEqual(trend.counts, [5, 2]);
   assert.equal(trend.rows.length, 1);
   assert.deepEqual(trend.rows[0].averages, [3, null]);
+});
+
+test('summaryCsv: semicolons, decimal comma, quoted text, no per-response rows', () => {
+  const summaries = summarize(
+    [q('Skala', 'scale'), q('Fritext', 'text')],
+    [r([['Skala', 4], ['Fritext', 'Bra; men "tung"']]), r([['Skala', 3]])],
+  );
+  const csv = summaryCsv(summaries, { week: '2026-12-14', program: 'D', year: '', responses: 2 });
+  const lines = csv.trimEnd().split('\r\n');
+  assert.deepEqual(lines.slice(0, 4), ['Vecka;2026-12-14', 'Program;D', 'Årskurs;Alla', 'Antal svar;2']);
+  assert.ok(lines.includes('Skala;4;1'));
+  assert.ok(lines.includes('Skala;Medel;3,5'));
+  assert.ok(lines.includes('Fritext;"Bra; men ""tung""";'));
 });
