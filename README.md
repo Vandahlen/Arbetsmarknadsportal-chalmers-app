@@ -128,6 +128,20 @@ Remove one with `delete from public.listing_admins where user_id = ...`.
 Also turn off "Allow new users to sign up" (Authentication -> Sign In /
 Providers) unless another module needs self-registration.
 
+## Weekly evaluation in chalmers-admin
+
+The dashboard's "Utvärdering" page runs agila-chalmers-app's weekly
+evaluation: switch questions on/off and read results per week,
+programme and year. Admins are the same `listing_admins` as for
+listings. To enable it, run `supabase/evaluation-admin.sql` after this
+repo's `schema.sql` and agila's `supabase/schema.sql`.
+
+Results show only when at least 5 responses match the selection, and
+free-text answers are listed in alphabetical order, so a small group's
+answers can't be traced to a person. Questions are edited in the
+Supabase table editor; deactivate rather than delete them, since
+answers queued offline still refer to them.
+
 ## Known gaps / extension points
 
 - **No auth/session identity** - `IListingsRepository` assumes an

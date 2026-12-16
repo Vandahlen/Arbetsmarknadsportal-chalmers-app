@@ -1,0 +1,29 @@
+// Run: node --test src/services/evaluationResults.test.ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { summarize, weekRange, type EvalQuestion, type EvalResponse } from './evaluationResults.ts';
+
+const q = (id: string, question_type: EvalQuestion['question_type'], options: string[] | null = null): EvalQuestion => ({
+  id, order_index: 0, question_text: id, question_type, options, scale_min: 1, scale_max: 5, is_active: true,
+});
+const r = (answers: [string, string | number][]): EvalResponse => ({
+  program: 'D', study_year: 2, submitted_at: '2026-12-18T12:00:00Z',
+  answers: answers.map(([question_id, answer_value]) => ({ question_id, answer_value })),
+});
+
+test('summarize: average and distribution, choice counts incl. zero, sorted texts', () => {
+  const [scale, choice, text] = summarize(
+    [q('s', 'scale'), q('c', 'single_choice', ['a', 'b']), q('t', 'text')],
+    [r([['s', 4], ['c', 'a'], ['t', 'Öl']]), r([['s', 2], ['c', 'a'], ['t', ' Allt ']]), r([['s', 3]])],
+  );
+  assert.equal(scale.kind === 'scale' && scale.average, 3);
+  assert.deepEqual(scale.kind === 'scale' && scale.distribution, [[1, 0], [2, 1], [3, 1], [4, 1], [5, 0]]);
+  assert.deepEqual(choice.kind === 'single_choice' && choice.counts, [['a', 2], ['b', 0]]);
+  assert.deepEqual(text.kind === 'text' && text.texts, ['Allt', 'Öl']);
+  assert.equal(text.count, 2);
+});
+
+test('weekRange: Monday to Monday, also from a Sunday', () => {
+  const { from, to } = weekRange(new Date(2026, 11, 20, 23, 0)); // Sunday 20 Dec
+  assert.deepEqual([from, to], [new Date(2026, 11, 14), new Date(2026, 11, 21)]);
+});
