@@ -12,6 +12,9 @@ export interface EvalQuestion {
   options: string[] | null;
   scale_min: number | null;
   scale_max: number | null;
+  helper_text?: string | null;
+  helper_text_en?: string | null;
+  options_en?: string[] | null;
   is_active: boolean;
 }
 

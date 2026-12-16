@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../services/ListingsRepository';
+import QuestionEditor from './QuestionEditor';
 import {
   MIN_GROUP,
   summarize,
@@ -19,6 +20,8 @@ export default function EvaluationPanel() {
   const [year, setYear] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  /** undefined = editor closed, null = new question. */
+  const [editing, setEditing] = useState<EvalQuestion | null | undefined>(undefined);
 
   const { from, to } = useMemo(() => weekRange(new Date(`${day}T12:00`)), [day]);
 
@@ -69,7 +72,28 @@ export default function EvaluationPanel() {
       </p>
       {error && <p className="mb-6 text-sm text-red-600">Fel: {error}</p>}
 
-      <h2 className="text-lg font-bold mb-3">Frågor</h2>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-lg font-bold">Frågor</h2>
+        {editing === undefined && (
+          <button onClick={() => setEditing(null)} className="text-[#00ACFF] font-semibold text-sm hover:underline">
+            + Ny fråga
+          </button>
+        )}
+      </div>
+      {editing !== undefined && (
+        <QuestionEditor
+          key={editing?.id ?? 'new'}
+          question={editing}
+          nextOrder={Math.max(0, ...questions.map((q) => q.order_index)) + 1}
+          onCancel={() => setEditing(undefined)}
+          onSaved={(saved) => {
+            setQuestions((prev) =>
+              [...prev.filter((q) => q.id !== saved.id), saved].sort((a, b) => a.order_index - b.order_index),
+            );
+            setEditing(undefined);
+          }}
+        />
+      )}
       <table className="w-full text-left text-sm text-gray-600 mb-10">
         <tbody>
           {questions.map((q) => (
@@ -80,7 +104,10 @@ export default function EvaluationPanel() {
                 <div className="text-xs text-gray-400">{q.question_text_en ?? 'Ingen engelsk översättning'}</div>
               </td>
               <td className="py-2 pr-4">{q.question_type}</td>
-              <td className="py-2 text-right">
+              <td className="py-2 text-right whitespace-nowrap">
+                <button onClick={() => setEditing(q)} className="text-[#00ACFF] hover:underline font-semibold text-xs mr-3">
+                  Redigera
+                </button>
                 <button
                   onClick={() => toggleActive(q)}
                   className={`px-2 py-1 rounded-full text-xs font-semibold ${q.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}
