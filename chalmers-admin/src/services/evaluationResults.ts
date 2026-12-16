@@ -72,3 +72,45 @@ export function summarize(questions: EvalQuestion[], responses: EvalResponse[]):
     return { question, kind: 'text', count, texts };
   });
 }
+
+/** The `n` weeks ending with the week containing `date`, oldest first. */
+export function lastWeeks(date: Date, n: number): { from: Date; to: Date }[] {
+  const { from } = weekRange(date);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(from);
+    d.setDate(d.getDate() - 7 * (n - 1 - i));
+    return weekRange(d);
+  });
+}
+
+export interface Trend {
+  /** Responses per week. */
+  counts: number[];
+  /** Per scale question, its weekly average; null where the week has fewer than MIN_GROUP responses. */
+  rows: { question: EvalQuestion; averages: (number | null)[] }[];
+}
+
+export function weeklyTrend(
+  questions: EvalQuestion[],
+  responses: EvalResponse[],
+  weeks: { from: Date; to: Date }[],
+): Trend {
+  const perWeek = weeks.map(({ from, to }) =>
+    responses.filter((r) => {
+      const t = new Date(r.submitted_at).getTime();
+      return t >= from.getTime() && t < to.getTime();
+    }),
+  );
+  const scale = questions.filter((q) => q.question_type === 'scale');
+  return {
+    counts: perWeek.map((w) => w.length),
+    rows: scale.map((question) => ({
+      question,
+      averages: perWeek.map((w) => {
+        if (w.length < MIN_GROUP) return null;
+        const [s] = summarize([question], w);
+        return s.kind === 'scale' ? s.average : null;
+      }),
+    })),
+  };
+}

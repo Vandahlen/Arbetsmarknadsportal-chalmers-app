@@ -3,11 +3,15 @@ import { supabase } from '../services/ListingsRepository';
 import QuestionEditor from './QuestionEditor';
 import {
   MIN_GROUP,
+  lastWeeks,
   summarize,
-  weekRange,
+  weeklyTrend,
   type EvalQuestion,
   type EvalResponse,
 } from '../services/evaluationResults';
+
+/** Weeks shown in the trend, ending with the selected week. */
+const TREND_WEEKS = 8;
 
 const toDateInput = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -23,7 +27,8 @@ export default function EvaluationPanel() {
   /** undefined = editor closed, null = new question. */
   const [editing, setEditing] = useState<EvalQuestion | null | undefined>(undefined);
 
-  const { from, to } = useMemo(() => weekRange(new Date(`${day}T12:00`)), [day]);
+  const weeks = useMemo(() => lastWeeks(new Date(`${day}T12:00`), TREND_WEEKS), [day]);
+  const { from, to } = weeks[weeks.length - 1];
 
   useEffect(() => {
     supabase
@@ -38,14 +43,14 @@ export default function EvaluationPanel() {
     supabase
       .from('evaluation_responses')
       .select('program, study_year, submitted_at, answers')
-      .gte('submitted_at', from.toISOString())
+      .gte('submitted_at', weeks[0].from.toISOString())
       .lt('submitted_at', to.toISOString())
       .then(({ data, error: e }) => {
         if (e) setError(e.message);
         else setResponses(data ?? []);
         setLoading(false);
       });
-  }, [from, to]);
+  }, [weeks, to]);
 
   const toggleActive = async (q: EvalQuestion) => {
     const { error: e } = await supabase
@@ -58,10 +63,12 @@ export default function EvaluationPanel() {
 
   const programs = [...new Set(responses.map((r) => r.program))].sort();
   const years = [...new Set(responses.map((r) => r.study_year))].sort((a, b) => a - b);
-  const selected = responses.filter(
+  const inGroup = responses.filter(
     (r) => (!program || r.program === program) && (!year || r.study_year === Number(year)),
   );
+  const selected = inGroup.filter((r) => new Date(r.submitted_at) >= from);
   const summaries = summarize(questions, selected);
+  const trend = weeklyTrend(questions, inGroup, weeks);
   const lastDay = new Date(to.getTime() - 86400_000);
 
   return (
@@ -175,6 +182,45 @@ export default function EvaluationPanel() {
             </section>
           ))}
         </div>
+      )}
+
+      {!loading && (
+        <>
+          <h2 className="text-lg font-bold mt-12 mb-1">Utveckling</h2>
+          <p className="text-xs text-gray-500 mb-3">
+            Medel per vecka för skalfrågorna, i urvalet ovan. – betyder färre än {MIN_GROUP} svar den veckan.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="text-sm text-gray-700">
+              <thead>
+                <tr className="text-xs text-gray-500">
+                  <th className="py-2 pr-4 text-left font-semibold">Vecka från</th>
+                  {weeks.map((w) => (
+                    <th key={w.from.getTime()} className="py-2 px-3 text-right font-semibold whitespace-nowrap">
+                      {toDateInput(w.from).slice(5)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {trend.rows.map(({ question, averages }) => (
+                  <tr key={question.id} className="border-t border-gray-100">
+                    <td className="py-2 pr-4 text-gray-900 max-w-xs">{question.question_text}</td>
+                    {averages.map((a, i) => (
+                      <td key={i} className="py-2 px-3 text-right tabular-nums">{a?.toFixed(1) ?? '–'}</td>
+                    ))}
+                  </tr>
+                ))}
+                <tr className="border-t border-gray-200 text-gray-500">
+                  <td className="py-2 pr-4">Antal svar</td>
+                  {trend.counts.map((n, i) => (
+                    <td key={i} className="py-2 px-3 text-right tabular-nums">{n}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
