@@ -125,3 +125,18 @@ test('empty tab points to tabs that have listings; empty search offers to clear 
   await ReactTestRenderer.act(async () => press(renderer, 'Rensa sökningen'));
   expect(hasText(renderer, 'Summer job')).toBe(true);
 });
+
+test('follows the host lang prop', async () => {
+  const repository: IListingsRepository = { fetchAllListings: async () => [] };
+  const hasText = (r: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    r.root.findAll((n) => n.props.children === text).length > 0;
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App repository={repository} lang="en" />);
+  });
+  expect(hasText(renderer, 'Job Market')).toBe(true);
+  await ReactTestRenderer.act(async () => {
+    renderer.update(<App repository={repository} lang="sv" />);
+  });
+  expect(hasText(renderer, 'Arbetsmarknad')).toBe(true);
+});
