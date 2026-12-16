@@ -81,6 +81,7 @@ const translations = {
     about: 'About the Role', apply: 'Apply externally', back: 'Back',
     deadline: 'DEADLINE', term: 'TERM', location: 'LOCATION',
     empty: 'No listings found matching your criteria.', langToggle: 'SV',
+    langToggleLabel: 'Byt språk till svenska',
     loadError: 'Could not load listings. Check your connection and try again.', retry: 'Try again',
     categories: { Examensarbete: 'Thesis', Mentorskap: 'Mentorship', Jobb: 'Job', CHARM: 'CHARM' } as Record<string, string>
   },
@@ -89,6 +90,7 @@ const translations = {
     about: 'Om Rollen', apply: 'Ansök externt', back: 'Tillbaka',
     deadline: 'DEADLINE', term: 'TERMIN', location: 'PLATS',
     empty: 'Inga annonser hittades.', langToggle: 'EN',
+    langToggleLabel: 'Switch language to English',
     loadError: 'Kunde inte hämta annonserna. Kontrollera din anslutning och försök igen.', retry: 'Försök igen',
     categories: { Examensarbete: 'Examensarbete', Mentorskap: 'Mentorskap', Jobb: 'Jobb', CHARM: 'CHARM' } as Record<string, string>
   }
@@ -171,7 +173,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
           onPress={toggleLang}
           style={styles.langToggle}
           accessibilityRole="button"
-          accessibilityLabel={t.langToggle}
+          accessibilityLabel={t.langToggleLabel}
         >
           <FlagUK style={lang !== 'en' ? styles.langFlagInactive : undefined} />
           <FlagSE style={lang !== 'sv' ? styles.langFlagInactive : undefined} />
@@ -185,6 +187,8 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
               key={tab} 
               style={[styles.tabButton, activeTab === tab && { borderBottomColor: theme.primary, borderBottomWidth: 2 }]}
               onPress={() => setActiveTab(tab)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeTab === tab }}
             >
               <Text style={[styles.tabText, { color: activeTab === tab ? theme.primary : theme.subText }]}>
                 {t.categories[tab] || tab}
@@ -228,6 +232,10 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
             <TouchableOpacity
               style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
               onPress={() => navigation.navigate('Detail', { listing: item })}
+              accessibilityRole="button"
+              accessibilityLabel={[displayTitle, item.company, item.deadline && `${t.deadline} ${item.deadline}`]
+                .filter(Boolean)
+                .join(', ')}
             >
               {item.logoUrl ? (
                 <Image source={{ uri: item.logoUrl }} style={styles.logoPlaceholder} />
@@ -263,7 +271,12 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.secondaryButton}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.secondaryButton}
+          accessibilityRole="button"
+          accessibilityLabel={t.back}
+        >
           <Text style={[styles.secondaryButtonText, { color: theme.primary }]}>← {t.back}</Text>
         </TouchableOpacity>
       </View>
@@ -308,6 +321,7 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
           <TouchableOpacity
             style={[styles.primaryButton, { backgroundColor: theme.primary }]}
             onPress={() => Linking.openURL(listing.applicationUrl!)}
+            accessibilityRole="link"
           >
             <Text style={styles.primaryButtonText}>{t.apply}</Text>
           </TouchableOpacity>
