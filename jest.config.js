@@ -4,6 +4,8 @@ module.exports = {
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|react-native-url-polyfill|@react-navigation|react-native-safe-area-context|@react-native-async-storage)/)',
   ],
   setupFiles: ['./jest.setup.js'],
+  // chalmers-admin is a separate web app with its own `node --test` tests.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/chalmers-admin/'],
   // kar-ui-kit is a `file:` dep resolved via a symlink and ships its own
   // node_modules (react, react-native, react-native-svg, etc. from its
   // devDependencies). Without this mapping, requires from inside
