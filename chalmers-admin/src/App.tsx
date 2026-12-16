@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import AdminForm from './components/AdminForm';
 import ArchiveList from './components/ArchiveList';
+import EvaluationPanel from './components/EvaluationPanel';
 import { supabase, type ListingData } from './services/ListingsRepository';
 
 export default function App({ email }: { email: string }) {
-  const [currentView, setCurrentView] = useState<'form' | 'archive'>('form');
+  const [currentView, setCurrentView] = useState<'form' | 'archive' | 'evaluation'>('form');
   const [editingItem, setEditingItem] = useState<ListingData | null>(null);
 
   const handleEdit = (item: ListingData) => {
@@ -60,6 +61,13 @@ export default function App({ email }: { email: string }) {
           >
             Arkiv (Alla inlägg)
           </button>
+
+          <button
+            onClick={() => setCurrentView('evaluation')}
+            className={`py-1.5 px-8 text-xs rounded text-left ${currentView === 'evaluation' ? 'text-[#00ACFF] bg-blue-50' : 'hover:bg-gray-50'}`}
+          >
+            Utvärdering
+          </button>
         </nav>
 
         <div className="mt-auto px-6 flex flex-col items-center border-t border-gray-100 pt-6">
@@ -71,7 +79,9 @@ export default function App({ email }: { email: string }) {
 
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 flex p-8">
-        {currentView === 'form' ? (
+        {currentView === 'evaluation' ? (
+          <EvaluationPanel />
+        ) : currentView === 'form' ? (
           <AdminForm
             initialData={editingItem}
             onSuccess={handleSuccess}
