@@ -97,3 +97,31 @@ test('a failed load shows a plain message, and retry loads the listings', async 
   expect(hasText(renderer, 'Back online')).toBe(true);
   warn.mockRestore();
 });
+
+test('empty tab points to tabs that have listings; empty search offers to clear it', async () => {
+  const job: Listing = {
+    id: 'j', category: 'Jobb', title: 'Summer job', company: 'Acme', programs: ['D'],
+    deadline: '2026-12-31', term: 'VT', location: 'Göteborg', description: '', logoColor: '#00ACFF',
+  };
+  const repository: IListingsRepository = { fetchAllListings: async () => [job] };
+  const press = (r: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    r.root.findAll((n) => typeof n.props.onPress === 'function' &&
+      n.findAll((c) => c.props.children === text).length > 0)[0].props.onPress();
+  const hasText = (r: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    r.root.findAll((n) => n.props.children === text).length > 0;
+
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App repository={repository} />);
+  });
+  // Starts on Examensarbete, which is empty.
+  expect(hasText(renderer, 'Inga annonser här just nu.')).toBe(true);
+  await ReactTestRenderer.act(async () => press(renderer, 'Jobb (1)'));
+  expect(hasText(renderer, 'Summer job')).toBe(true);
+
+  const search = renderer.root.findAll((n) => typeof n.props.onChangeText === 'function')[0];
+  await ReactTestRenderer.act(async () => search.props.onChangeText('volvo'));
+  expect(hasText(renderer, 'Inga annonser matchar din sökning.')).toBe(true);
+  await ReactTestRenderer.act(async () => press(renderer, 'Rensa sökningen'));
+  expect(hasText(renderer, 'Summer job')).toBe(true);
+});

@@ -80,7 +80,9 @@ const translations = {
     title: 'Job Market', search: 'Search keywords, programs, location...',
     about: 'About the Role', apply: 'Apply externally', back: 'Back',
     deadline: 'DEADLINE', term: 'TERM', location: 'LOCATION',
-    empty: 'No listings found matching your criteria.', langToggle: 'SV',
+    empty: 'No listings here right now.', langToggle: 'SV',
+    emptySearch: 'No listings match your search.', clearSearch: 'Clear search',
+    otherTabs: 'There are listings under:', pullToRefresh: 'Pull down to check for new ones.',
     langToggleLabel: 'Byt språk till svenska',
     loadError: 'Could not load listings. Check your connection and try again.', retry: 'Try again',
     categories: { Examensarbete: 'Thesis', Mentorskap: 'Mentorship', Jobb: 'Job', CHARM: 'CHARM' } as Record<string, string>
@@ -89,7 +91,9 @@ const translations = {
     title: 'Arbetsmarknad', search: 'Sök nyckelord, program, plats...',
     about: 'Om Rollen', apply: 'Ansök externt', back: 'Tillbaka',
     deadline: 'DEADLINE', term: 'TERMIN', location: 'PLATS',
-    empty: 'Inga annonser hittades.', langToggle: 'EN',
+    empty: 'Inga annonser här just nu.', langToggle: 'EN',
+    emptySearch: 'Inga annonser matchar din sökning.', clearSearch: 'Rensa sökningen',
+    otherTabs: 'Det finns annonser under:', pullToRefresh: 'Dra nedåt för att leta efter nya.',
     langToggleLabel: 'Switch language to English',
     loadError: 'Kunde inte hämta annonserna. Kontrollera din anslutning och försök igen.', retry: 'Försök igen',
     categories: { Examensarbete: 'Examensarbete', Mentorskap: 'Mentorskap', Jobb: 'Jobb', CHARM: 'CHARM' } as Record<string, string>
@@ -153,17 +157,55 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
     return userProgram ? [...tabs, getCommitteeName(userProgram)] : tabs;
   }, [userProgram]);
 
-  const filteredData = useMemo(() => {
-    return listings.filter(item => {
-      const matchesTab = normalizeCategory(item.category).toLowerCase() === activeTab.toLowerCase();
-      const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            item.company.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesProgram =
-        !userProgram || item.programs?.some(p => p.toLowerCase() === userProgram.toLowerCase());
+  // The student's listings, any tab, no search.
+  const forProgram = useMemo(
+    () => listings.filter(item =>
+      !userProgram || item.programs?.some(p => p.toLowerCase() === userProgram.toLowerCase())),
+    [listings, userProgram],
+  );
+  const inTab = (tab: string) =>
+    forProgram.filter(item => normalizeCategory(item.category).toLowerCase() === tab.toLowerCase());
 
-      return matchesTab && matchesSearch && matchesProgram;
-    });
-  }, [listings, activeTab, searchQuery, userProgram]);
+  const filteredData = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    return forProgram.filter(item =>
+      normalizeCategory(item.category).toLowerCase() === activeTab.toLowerCase() &&
+      (item.title.toLowerCase().includes(q) || item.company.toLowerCase().includes(q)));
+  }, [forProgram, activeTab, searchQuery]);
+
+  // Say why the list is empty and offer the way out: clear the search, or
+  // the other tabs that do have listings.
+  const otherTabs = dynamicTabs
+    .filter(tab => tab !== activeTab)
+    .map(tab => [tab, inTab(tab).length] as const)
+    .filter(([, n]) => n > 0);
+  const emptyLink = [styles.paragraph1, styles.emptyLink, { color: theme.primary }];
+  const emptyNote = [styles.paragraph1, styles.emptyNote, { color: theme.subText }];
+  const emptyView = (
+    <View style={styles.emptyBox}>
+      <Text style={[styles.paragraph1, styles.emptyText, { color: theme.subText }]}>
+        {searchQuery && inTab(activeTab).length > 0 ? t.emptySearch : t.empty}
+      </Text>
+      {searchQuery ? (
+        <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button">
+          <Text style={emptyLink}>{t.clearSearch}</Text>
+        </TouchableOpacity>
+      ) : otherTabs.length > 0 ? (
+        <>
+          <Text style={emptyNote}>{t.otherTabs}</Text>
+          {otherTabs.map(([tab, n]) => (
+            <TouchableOpacity key={tab} onPress={() => setActiveTab(tab)} accessibilityRole="button">
+              <Text style={emptyLink}>{`${t.categories[tab] || tab} (${n})`}</Text>
+            </TouchableOpacity>
+          ))}
+        </>
+      ) : (
+        <Text style={emptyNote}>
+          {t.pullToRefresh}
+        </Text>
+      )}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -225,7 +267,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
           contentContainerStyle={styles.listContainer}
           refreshing={isRefreshing}
           onRefresh={() => refreshListings(true)}
-          ListEmptyComponent={<Text style={[styles.paragraph1, { color: theme.subText, textAlign: 'center' }]}>{t.empty}</Text>}
+          ListEmptyComponent={emptyView}
           renderItem={({ item }) => {
             const displayTitle = lang === 'en' && item.titleEn ? item.titleEn : item.title;
             return (
@@ -375,6 +417,10 @@ export default function App({
 
 // --- 6. BASE STYLESHEET ---
 const styles = StyleSheet.create({
+  emptyBox: { alignItems: 'center', paddingTop: 32 },
+  emptyText: { textAlign: 'center' },
+  emptyNote: { textAlign: 'center', marginTop: 12 },
+  emptyLink: { fontWeight: '600', marginTop: 12 },
   container: { flex: 1 },
   title: { ...typography.title },
   heading1: { ...typography.heading1 },
