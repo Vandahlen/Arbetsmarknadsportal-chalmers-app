@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import imageCompression from 'browser-image-compression';
+import { mediaPath } from './mediaPath';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -36,6 +37,24 @@ export interface ListingData {
   coverUrl?: string;
 }
 
+async function imageUrls(id: string): Promise<(string | undefined)[]> {
+  const { data, error } = await supabase.from('listings').select('logoUrl, coverUrl').eq('id', id).single();
+  if (error) throw new Error(error.message);
+  return [data.logoUrl, data.coverUrl];
+}
+
+/**
+ * Removes images no listing points at any more. Runs after the database
+ * change succeeded; a failure only leaves an orphan file, so it is logged
+ * rather than shown.
+ */
+async function removeImages(urls: (string | null | undefined)[]): Promise<void> {
+  const paths = urls.map(mediaPath).filter((p): p is string => p !== null);
+  if (paths.length === 0) return;
+  const { error } = await supabase.storage.from('media').remove(paths);
+  if (error) console.warn('Could not remove old images', error);
+}
+
 export const ListingsRepository = {
   /** Throws on failure so a listing is never saved silently without its image. */
   async uploadImage(file: File, folder: string): Promise<string> {
@@ -63,15 +82,22 @@ export const ListingsRepository = {
   },
 
   async update(id: string, data: ListingData, logoFile?: File | null, coverFile?: File | null): Promise<void> {
+    const [oldLogo, oldCover] = await imageUrls(id);
     const updates = { ...data };
     if (logoFile) updates.logoUrl = await this.uploadImage(logoFile, 'logos');
     if (coverFile) updates.coverUrl = await this.uploadImage(coverFile, 'covers');
     const { error } = await supabase.from('listings').update(updates).eq('id', id);
     if (error) throw new Error(error.message);
+    await removeImages([
+      updates.logoUrl !== oldLogo ? oldLogo : null,
+      updates.coverUrl !== oldCover ? oldCover : null,
+    ]);
   },
 
   async delete(id: string): Promise<void> {
+    const urls = await imageUrls(id);
     const { error } = await supabase.from('listings').delete().eq('id', id);
     if (error) throw new Error(error.message);
+    await removeImages(urls);
   }
 };
