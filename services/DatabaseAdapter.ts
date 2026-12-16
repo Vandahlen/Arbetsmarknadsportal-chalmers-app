@@ -27,7 +27,7 @@ export interface Listing {
  * keeping App.tsx decoupled from the data source.
  */
 export interface IListingsRepository {
-  fetchAllListings(): Promise<Listing[]>;
+  fetchAllListings(now?: Date): Promise<Listing[]>;
 }
 
 export class SupabaseListingsRepository implements IListingsRepository {
@@ -47,12 +47,19 @@ export class SupabaseListingsRepository implements IListingsRepository {
     });
   })();
 
-  async fetchAllListings(): Promise<Listing[]> {
+  async fetchAllListings(now = new Date()): Promise<Listing[]> {
+    // Deadlines are dates (a `date` column live): a listing stays up
+    // through its deadline day, compared by the device's local date.
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const { data, error } = await this.supabase
       .from('listings')
       .select('*')
       .eq('status', 'published') // drafts and archived listings stay in chalmers-admin
-      .order('applicationDeadline', { ascending: true }); // Fixed column name here!
+      // Expired listings hide themselves; no deadline/end = always shown.
+      .or(`applicationDeadline.is.null,applicationDeadline.gte.${today}`)
+      .or(`eventEnd.is.null,eventEnd.gte.${now.toISOString()}`)
+      .order('applicationDeadline', { ascending: true });
 
     if (error) throw new Error(error.message);
 
