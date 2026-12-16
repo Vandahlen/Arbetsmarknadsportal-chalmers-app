@@ -76,6 +76,11 @@ drop policy if exists "Anon can update listings" on public.listings;
 drop policy if exists "Anon can delete listings" on public.listings;
 drop policy if exists "Public can read media" on storage.objects;
 drop policy if exists "Anon can upload media" on storage.objects;
+-- Created by hand in the dashboard on the live project; fully open.
+drop policy if exists "Allow public read" on public.listings;
+drop policy if exists "Allow public insert" on public.listings;
+drop policy if exists "Allow public update" on public.listings;
+drop policy if exists "Allow public delete" on public.listings;
 
 drop policy if exists "Public reads published listings" on public.listings;
 drop policy if exists "Admins read all listings" on public.listings;
