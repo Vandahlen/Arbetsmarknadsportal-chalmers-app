@@ -88,6 +88,8 @@ drop policy if exists "Admins write listings" on public.listings;
 drop policy if exists "Admins update listings" on public.listings;
 drop policy if exists "Admins delete listings" on public.listings;
 drop policy if exists "Admins upload media" on storage.objects;
+drop policy if exists "Admins delete media" on storage.objects;
+drop policy if exists "Admins read media" on storage.objects;
 
 -- The mobile app reads with the anon key: published listings only, so
 -- drafts and archived listings never leave the database. Signed-in
@@ -149,3 +151,16 @@ create policy "Admins upload media"
   on storage.objects for insert
   to authenticated
   with check (bucket_id = 'media' and (select public.is_listing_admin()));
+
+-- Lets chalmers-admin remove a listing's old images when it is deleted
+-- or gets a new logo/cover. Storage deletes also need select rights;
+-- admin-only, so the bucket's file list stays private.
+create policy "Admins read media"
+  on storage.objects for select
+  to authenticated
+  using (bucket_id = 'media' and (select public.is_listing_admin()));
+
+create policy "Admins delete media"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'media' and (select public.is_listing_admin()));
