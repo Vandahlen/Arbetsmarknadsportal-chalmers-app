@@ -15,6 +15,7 @@ import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navig
 
 // Import our new hotswappable Database Adapter
 import { createSupabaseListingsRepository, type IListingsRepository, type Listing } from './services/DatabaseAdapter';
+import { formatDate } from './services/formatDate';
 
 // The host app can pass its own IListingsRepository (any backend) as
 // <App repository={...} />. Supabase is only the default, created on
@@ -275,7 +276,7 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
               style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
               onPress={() => navigation.navigate('Detail', { listing: item })}
               accessibilityRole="button"
-              accessibilityLabel={[displayTitle, item.company, item.deadline && `${t.deadline} ${item.deadline}`]
+              accessibilityLabel={[displayTitle, item.company, item.deadline && `${t.deadline} ${formatDate(item.deadline, lang)}`]
                 .filter(Boolean)
                 .join(', ')}
             >
@@ -343,7 +344,7 @@ const DetailScreen: React.FC<DetailProps> = ({ route, navigation }) => {
         <View style={[styles.metaContainer, { backgroundColor: theme.inputBg }]}>
           <View style={styles.metaItem}>
             <Text style={[styles.caption2, { color: theme.subText }]}>{t.deadline}</Text>
-            <Text style={[styles.caption1, { color: theme.text }]}>{listing.deadline}</Text>
+            <Text style={[styles.caption1, { color: theme.text }]}>{formatDate(listing.deadline, lang)}</Text>
           </View>
           <View style={styles.metaItem}>
             <Text style={[styles.caption2, { color: theme.subText }]}>{t.term}</Text>
