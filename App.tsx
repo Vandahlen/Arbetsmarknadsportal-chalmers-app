@@ -379,12 +379,19 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function App({
   repository,
   program = null,
-}: { repository?: IListingsRepository; program?: string | null } = {}) {
+  lang: hostLang,
+}: {
+  repository?: IListingsRepository;
+  program?: string | null;
+  /** The host's language. When set, it wins over the in-app toggle. */
+  lang?: Language;
+} = {}) {
   const listingsRepository = useMemo(
     () => repository ?? createSupabaseListingsRepository(),
     [repository],
   );
-  const [lang, setLang] = useState<Language>('sv'); 
+  const [ownLang, setLang] = useState<Language>('sv');
+  const lang = hostLang ?? ownLang;
   const toggleLang = () => setLang(prev => prev === 'en' ? 'sv' : 'en');
   
   return (
