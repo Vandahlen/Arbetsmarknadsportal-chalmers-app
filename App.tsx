@@ -81,6 +81,7 @@ const translations = {
     about: 'About the Role', apply: 'Apply externally', back: 'Back',
     deadline: 'DEADLINE', term: 'TERM', location: 'LOCATION',
     empty: 'No listings found matching your criteria.', langToggle: 'SV',
+    loadError: 'Could not load listings. Check your connection and try again.', retry: 'Try again',
     categories: { Examensarbete: 'Thesis', Mentorskap: 'Mentorship', Jobb: 'Job', CHARM: 'CHARM' } as Record<string, string>
   },
   sv: {
@@ -88,6 +89,7 @@ const translations = {
     about: 'Om Rollen', apply: 'Ansök externt', back: 'Tillbaka',
     deadline: 'DEADLINE', term: 'TERMIN', location: 'PLATS',
     empty: 'Inga annonser hittades.', langToggle: 'EN',
+    loadError: 'Kunde inte hämta annonserna. Kontrollera din anslutning och försök igen.', retry: 'Försök igen',
     categories: { Examensarbete: 'Examensarbete', Mentorskap: 'Mentorskap', Jobb: 'Jobb', CHARM: 'CHARM' } as Record<string, string>
   }
 };
@@ -102,19 +104,24 @@ const useListings = () => {
   const repository = useContext(RepositoryContext)!;
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  // quiet = pull-to-refresh: keeps the current list on screen, and on
+  // failure keeps it instead of swapping to the error view.
+  const loadData = useCallback(async (quiet = false) => {
+    if (quiet) setIsRefreshing(true);
+    else setIsLoading(true);
     try {
-      // Calls the repository instead of Supabase directly
-      const data = await repository.fetchAllListings();
-      setListings(data);
-    } catch (err: any) {
-      setError(err.message || 'Could not fetch data from the server.');
+      setListings(await repository.fetchAllListings());
+      setError(false);
+    } catch (err) {
+      // The raw message is for developers; students get a plain one.
+      console.warn('Listings fetch failed', err);
+      if (!quiet) setError(true);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [repository]);
 
@@ -122,7 +129,7 @@ const useListings = () => {
     loadData();
   }, [loadData]);
 
-  return { listings, isLoading, error, refreshListings: loadData };
+  return { listings, isLoading, isRefreshing, error, refreshListings: loadData };
 };
 
 // --- 4. SCREENS ---
@@ -130,7 +137,7 @@ type FeedProps = NativeStackScreenProps<RootStackParamList, 'Feed'>;
 type DetailProps = NativeStackScreenProps<RootStackParamList, 'Detail'>;
 
 const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
-  const { listings, isLoading, error } = useListings();
+  const { listings, isLoading, isRefreshing, error, refreshListings } = useListings();
   const [activeTab, setActiveTab] = useState<string>('Examensarbete');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -200,13 +207,20 @@ const FeedScreen: React.FC<FeedProps> = ({ navigation }) => {
         </View>
       ) : error ? (
         <View style={styles.centerContainer}>
-          <Text style={{ color: colors.rod }}>{error}</Text>
+          <Text style={[styles.paragraph1, { color: theme.text, textAlign: 'center', marginBottom: 16 }]}>
+            {t.loadError}
+          </Text>
+          <TouchableOpacity onPress={() => refreshListings()} accessibilityRole="button">
+            <Text style={[styles.paragraph1, { color: theme.primary, fontWeight: '600' }]}>{t.retry}</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
           data={filteredData}
           keyExtractor={item => item.id.toString()}
           contentContainerStyle={styles.listContainer}
+          refreshing={isRefreshing}
+          onRefresh={() => refreshListings(true)}
           ListEmptyComponent={<Text style={[styles.paragraph1, { color: theme.subText, textAlign: 'center' }]}>{t.empty}</Text>}
           renderItem={({ item }) => {
             const displayTitle = lang === 'en' && item.titleEn ? item.titleEn : item.title;

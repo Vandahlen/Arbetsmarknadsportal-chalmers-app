@@ -70,3 +70,30 @@ test('filters by the programme the host passes in and adds its committee tab', a
   expect(hasText(renderer, 'snIT')).toBe(false);
   await ReactTestRenderer.act(async () => renderer.unmount());
 });
+
+test('a failed load shows a plain message, and retry loads the listings', async () => {
+  const listing: Listing = {
+    id: 'r1', category: 'Examensarbete', title: 'Back online', company: 'Acme', programs: [],
+    deadline: '2026-12-31', term: 'VT', location: 'Göteborg', description: '', logoColor: '#00ACFF',
+  };
+  const fetchAllListings = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('TypeError: Network request failed'))
+    .mockResolvedValue([listing]);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const hasText = (r: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    r.root.findAll((n) => n.props.children === text).length > 0;
+
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App repository={{ fetchAllListings }} />);
+  });
+  expect(hasText(renderer, 'TypeError: Network request failed')).toBe(false);
+  expect(hasText(renderer, 'Kunde inte hämta annonserna. Kontrollera din anslutning och försök igen.')).toBe(true);
+
+  const retry = renderer.root.find((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
+    && n.findAll((c) => c.props.children === 'Försök igen').length > 0);
+  await ReactTestRenderer.act(async () => retry.props.onPress());
+  expect(hasText(renderer, 'Back online')).toBe(true);
+  warn.mockRestore();
+});
