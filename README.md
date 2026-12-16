@@ -1,3 +1,5 @@
+> **Embedding in Kårappen:** see `docs/INTEGRATION.md` in agila-chalmers-app, one page for all three modules.
+
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 # Getting Started
