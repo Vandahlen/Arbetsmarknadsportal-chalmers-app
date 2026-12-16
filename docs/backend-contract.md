@@ -16,10 +16,17 @@ it in:
 Without the prop the app uses Supabase, so a host that passes its own
 repository needs no Supabase config.
 
-## `fetchAllListings(): Promise<Listing[]>`
+## `fetchAllListings(now?: Date): Promise<Listing[]>`
 
-It must return **published listings only**, sorted by application
-deadline, soonest first.
+It must return **published, current listings only**, sorted by
+application deadline, soonest first. A listing is current when:
+
+- its application deadline is today or later, in the phone's local
+  time (no deadline: always current), and
+- its event end, if it has one, has not passed `now`.
+
+`now` defaults to the current time; it is a parameter so tests can fix
+the clock.
 
 ```json
 {
@@ -63,13 +70,26 @@ included, is readable by anyone.
 - **The public sees published listings only.** Drafts and archived
   listings must never be returned to the app's credentials.
 - **Only admins write.** Creating, editing and deleting listings, and
-  uploading their images, require an authenticated admin. In Supabase,
-  this is done by the RLS policies in `supabase/schema.sql`.
-- **Images** are served from public URLs. Only admins may upload them.
+  uploading or deleting their images, require an account on the admin
+  list. Being signed in is not enough. In Supabase, the list is the
+  `listing_admins` table, checked by `is_listing_admin()` in the RLS
+  policies in `supabase/schema.sql`.
+- **Images** are served from public URLs. Only admins may upload or
+  delete them.
 
 ## Admin tool
 
 `chalmers-admin` is a standalone web tool written directly against
-Supabase (Auth + the `listings` table + the `media` bucket). A host with
-its own content management replaces the whole tool rather than adapting
-it: the contract above is all the mobile feed needs.
+Supabase (Auth, the `listings` table, the `media` bucket and the
+evaluation tables). Only accounts on the admin list can sign in.
+
+It covers two modules:
+
+- **Listings:** create, edit, archive and delete, with images.
+- **Weekly evaluation** (agila-chalmers-app): results per week by
+  programme and year, and the questions (add, edit, switch on and off).
+  Its rules are in `supabase/evaluation-admin.sql` and the evaluation
+  repository's own backend contract.
+
+A host with its own content management replaces the whole tool rather
+than adapting it: the contracts are all the mobile modules need.
